@@ -227,7 +227,7 @@ test_that("FusionForest defaults match the paper", {
   expect_equal(f$k_control, 1)
   expect_equal(f$k_deviation, 1)
   expect_equal(f$k_deconf, 1)
-  expect_equal(f$k_treat, 0.5)
+  expect_equal(f$k_treat, 1)
   expect_equal(eval(f$treatment_coding)[1], "centered")
   expect_equal(eval(f$error_dist)[1], "source_hdp_scale")
   expect_equal(f$error_truncation_K, 50L)
@@ -331,6 +331,37 @@ test_that("FusionForest validates its inputs", {
                "must match length\\(y\\)")
   expect_error(fit_with(treatment_coding = "adaptive"),
                "requires propensity_train")
+  expect_error(fit_with(X_train_treat = X[, 0, drop = FALSE]),
+               "at least one column")
+})
+
+test_that("FusionForest runs with a single low-cardinality covariate", {
+  # Few cutpoints per leaf; in ShrinkageTrees 2.1.0 this crashed R.
+  x1 <- rep(1:4, length.out = n)
+  fit_one <- function(X_one) {
+    set.seed(1)
+    FusionForest(
+      y                         = y_srv,
+      status                    = stat,
+      X_train_control           = X_one,
+      X_train_treat             = X_one,
+      treatment_indicator_train = trt,
+      source_indicator_train    = src,
+      outcome_type              = "right-censored",
+      store_posterior_sample    = TRUE,
+      N_post = N_post, N_burn = N_burn, verbose = FALSE
+    )
+  }
+  fit <- fit_one(matrix(x1, n, 1))
+
+  # Rows with equal covariate values share every draw of tau.
+  tau <- fit$train_predictions_sample_treat
+  for (rows in split(seq_len(n), x1))
+    expect_identical(tau[, rows, drop = FALSE],
+                     tau[, rep(rows[1], length(rows)), drop = FALSE])
+
+  # A plain vector is taken as a one-column matrix.
+  expect_identical(fit_one(x1), fit)
 })
 
 test_that("FusionForest runs under every error distribution", {
@@ -398,4 +429,32 @@ test_that("source_gaussian estimates a separate error scale per source", {
   sd_rct <- mean(fit$dp_sigma_g[[2]])
   expect_gt(sd_rwd, 1.0)
   expect_lt(sd_rct, 0.6)
+})
+
+test_that("N_burn = 0 keeps every posterior draw of sigma", {
+  for (ed in c("gaussian", "source_hdp_scale")) {
+    fit <- FusionForest(
+      y                         = y_srv,
+      status                    = stat,
+      X_train_control           = X,
+      X_train_treat             = X,
+      treatment_indicator_train = trt,
+      source_indicator_train    = src,
+      X_test_control            = X,
+      X_test_treat              = X,
+      outcome_type              = "right-censored",
+      error_dist                = ed,
+      N_post = N_post, N_burn = 0L,
+      store_posterior_sample = TRUE, verbose = FALSE
+    )
+    expect_length(fit$sigma, N_post)
+
+    # One sigma per stored draw: the survival difference must not recycle.
+    expect_warning(
+      sd_draws <- fusion_estimand(fit, estimand = "SD",
+                                  time = median(y_srv)),
+      NA
+    )
+    expect_equal(dim(sd_draws), c(N_post, n))
+  }
 })

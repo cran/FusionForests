@@ -1,6 +1,6 @@
 # FusionForests <img src="https://img.shields.io/badge/R%3E%3D-3.5-blue" alt="R >= 3.5"> ![License: MIT](https://img.shields.io/badge/license-MIT-green) ![Lifecycle: stable](https://img.shields.io/badge/lifecycle-stable-brightgreen) [![](https://cranlogs.r-pkg.org/badges/grand-total/FusionForests)](https://cran.r-project.org/package=FusionForests)
 
-<img src="sticker/FusionForests_hex.png" align="right" width="150"/>
+<img src="man/figures/logo.png" align="right" width="150"/>
 
 **FusionForests** is an R package for Bayesian tree ensemble models for
 **data fusion** and **causal inference**. The main model,
@@ -31,15 +31,11 @@ Dirichlet-process mixture. Each term is modelled by its own forest:
 - $c(X)$ — **confounding forest**: the bias in the RWD treatment
   contrast caused by unmeasured confounding (`deconf` arguments).
 
-The real-world data alone identify only the sum $\tau(x) + c(x)$. The
-trial anchors $\tau$, so the observational data add precision without
-their confounding leaking into the treatment effect estimate.
-
 ## Reference
 
 The methodology is described in:
 
-> _Bayesian fusion forests for heterogeneous treatment effects on survival from randomised and real-world data_
+> _Bayesian fusion forests for heterogeneous treatment effects on right- and interval-censored survival from randomized and real-world data_
 > T. Jacobs, S.L. van der Pas, W.N. van Wieringen
 > https://arxiv.org/abs/2607.29295
 
